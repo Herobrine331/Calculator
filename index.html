@@ -25,6 +25,7 @@
       user-select: none;
       -webkit-user-select: none;
       -webkit-touch-callout: none;
+      touch-action: manipulation;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
     }
 
@@ -113,6 +114,7 @@
       padding: 10px;
       position: relative;
       perspective: 1000px;
+      cursor: pointer;
     }
 
     .display-text {
@@ -197,7 +199,7 @@
       font-size: 72px;
     }
 
-    /* Keypad Grid */
+    /* Keypad Grid - 4x5 Circular Buttons */
     .keypad {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -232,8 +234,8 @@
     }
 
     .btn-light {
-      background-color: #a5a5a5;
-      color: #000000;
+      background-color: #616161;
+      color: #ffffff;
     }
 
     .btn-orange {
@@ -251,13 +253,15 @@
       filter: brightness(90%);
     }
 
-    .btn-zero {
-      grid-column: span 2;
-      aspect-ratio: auto;
-      height: 100%;
-      border-radius: 45px;
-      justify-content: flex-start;
-      padding-left: 30px;
+    .backspace-icon {
+      width: 32px;
+      height: 32px;
+      stroke: #ffffff;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      pointer-events: none;
     }
 
     /* Secret Modal Window */
@@ -353,7 +357,7 @@
 <body>
 
   <div class="phone-frame">
-    <!-- Header with Official iOS Calculator PNG Icon -->
+    <!-- Header -->
     <div class="app-header">
       <div class="app-logo-container">
         <img class="app-logo" id="app-logo-img" src="https://img.icons8.com/color/512/ios-calculator.png" alt="Calculator Icon" />
@@ -362,11 +366,11 @@
       <div class="status-bar-time" id="clock">9:41</div>
     </div>
 
-    <!-- Main Display -->
-    <div class="display-container">
+    <!-- Main Display Area -->
+    <div class="display-container" id="displayContainer">
       <div class="display-text" id="display">0</div>
       
-      <!-- Card Reveal Visual -->
+      <!-- Secret Card Reveal Visual -->
       <div class="card-reveal-container" id="cardContainer">
         <div class="playing-card" id="playingCard">
           <div class="card-corner top-left">
@@ -382,34 +386,46 @@
       </div>
     </div>
 
-    <!-- Keypad Grid -->
+    <!-- iOS 18 Keypad Grid -->
     <div class="keypad">
+      <!-- Row 1 -->
+      <button class="btn btn-light" id="btn-backspace" onclick="handleBackspace()" aria-label="Delete">
+        <svg class="backspace-icon" viewBox="0 0 24 24">
+          <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"></path>
+          <line x1="18" y1="9" x2="12" y2="15"></line>
+          <line x1="12" y1="9" x2="18" y2="15"></line>
+        </svg>
+      </button>
       <button class="btn btn-light" id="btn-ac" onclick="handleAC()">AC</button>
-      <button class="btn btn-light" onclick="handleToggleSign()">±</button>
       <button class="btn btn-light" onclick="handlePercent()">%</button>
       <button class="btn btn-orange operator" onclick="handleOp('/', event)">÷</button>
 
+      <!-- Row 2 -->
       <button class="btn btn-dark" onclick="inputDigit('7')">7</button>
       <button class="btn btn-dark" onclick="inputDigit('8')">8</button>
       <button class="btn btn-dark" onclick="inputDigit('9')">9</button>
       <button class="btn btn-orange operator" onclick="handleOp('*', event)">×</button>
 
+      <!-- Row 3 -->
       <button class="btn btn-dark" onclick="inputDigit('4')">4</button>
       <button class="btn btn-dark" onclick="inputDigit('5')">5</button>
       <button class="btn btn-dark" onclick="inputDigit('6')">6</button>
       <button class="btn btn-orange operator" onclick="handleOp('-', event)">-</button>
 
+      <!-- Row 4 -->
       <button class="btn btn-dark" onclick="inputDigit('1')">1</button>
       <button class="btn btn-dark" onclick="inputDigit('2')">2</button>
       <button class="btn btn-dark" onclick="inputDigit('3')">3</button>
       <button class="btn btn-orange operator" onclick="handleOp('+', event)">+</button>
 
-      <button class="btn btn-dark btn-zero" onclick="inputDigit('0')">0</button>
+      <!-- Row 5 -->
+      <button class="btn btn-dark" onclick="handleToggleSign()">⁺/₋</button>
+      <button class="btn btn-dark" onclick="inputDigit('0')">0</button>
       <button class="btn btn-dark" id="btn-decimal">.</button>
       <button class="btn btn-orange" onclick="handleEquals()">=</button>
     </div>
 
-    <!-- Secret Card Selection Overlay -->
+    <!-- Secret Card Selection Modal -->
     <div class="modal-overlay" id="modal">
       <div class="modal-card">
         <div class="modal-title">Secret Card Setup</div>
@@ -460,12 +476,12 @@
 
     // Elements
     const displayEl = document.getElementById('display');
+    const displayContainer = document.getElementById('displayContainer');
     const cardContainer = document.getElementById('cardContainer');
     const playingCard = document.getElementById('playingCard');
     const decimalBtn = document.getElementById('btn-decimal');
     const modal = document.getElementById('modal');
 
-    // Dynamic Manifest Setup
     function setupManifest() {
       const iconUrl = document.getElementById('apple-icon').getAttribute('href');
       const manifestObj = {
@@ -488,13 +504,13 @@
       document.getElementById('manifest-link').setAttribute('href', URL.createObjectURL(blob));
     }
 
-    // App Initialization
     function init() {
       setupManifest();
       updateClock();
       setInterval(updateClock, 1000);
       loadSavedCard();
       setupDecimalLongPress();
+      setupDisplaySwipeGestures();
     }
 
     function updateClock() {
@@ -505,10 +521,15 @@
       document.getElementById('clock').textContent = `${hours}:${minutes}`;
     }
 
-    // Calculator Core Logic
+    // Dynamic Display Font Scaling
     function updateDisplay() {
-      if (displayValue.length > 7) {
+      const len = displayValue.length;
+      if (len > 10) {
+        displayEl.style.fontSize = '40px';
+      } else if (len > 8) {
         displayEl.style.fontSize = '54px';
+      } else if (len > 6) {
+        displayEl.style.fontSize = '68px';
       } else {
         displayEl.style.fontSize = '84px';
       }
@@ -521,7 +542,7 @@
       if (waitingForSecondOperand) {
         displayValue = digit;
         waitingForSecondOperand = false;
-        clearActiveOperators(); // Reset active operator highlight on entering 2nd operand
+        clearActiveOperators();
       } else {
         displayValue = displayValue === '0' ? digit : displayValue + digit;
       }
@@ -541,6 +562,32 @@
       updateDisplay();
     }
 
+    // Fully Functional Backspace Handler
+    function handleBackspace() {
+      if (isCardRevealed) resetCardReveal();
+
+      // If display is non-numeric string error, clear back to '0'
+      if (displayValue === 'Error' || displayValue === 'NaN' || displayValue === 'Infinity') {
+        displayValue = '0';
+        updateDisplay();
+        return;
+      }
+
+      // If waiting for second operand, ignore backspace on existing operator view
+      if (waitingForSecondOperand) return;
+
+      // Single character or negative single digit (e.g., "-5") resets to "0"
+      if (displayValue.length === 1 || (displayValue.length === 2 && displayValue.startsWith('-'))) {
+        displayValue = '0';
+      } else {
+        displayValue = displayValue.slice(0, -1);
+        if (displayValue === '' || displayValue === '-') {
+          displayValue = '0';
+        }
+      }
+      updateDisplay();
+    }
+
     function handleAC() {
       displayValue = '0';
       previousValue = null;
@@ -553,6 +600,7 @@
 
     function handleToggleSign() {
       if (isCardRevealed) resetCardReveal();
+      if (displayValue === '0') return;
       displayValue = (parseFloat(displayValue) * -1).toString();
       updateDisplay();
     }
@@ -566,7 +614,6 @@
     function handleOp(op, event) {
       if (isCardRevealed) resetCardReveal();
 
-      // Clear existing active highlights and pulse the new clicked operator white
       clearActiveOperators();
       if (event && event.currentTarget) {
         event.currentTarget.classList.add('active');
@@ -597,7 +644,7 @@
       const operandA = previousValue;
       const operandB = displayValue;
 
-      // Card Reveal Trigger (Operating with any number ending in 7)
+      // Card Reveal Trigger (Operands ending in 7)
       const isAEndsWith7 = operandA.trim().endsWith('7');
       const isBEndsWith7 = operandB.trim().endsWith('7');
 
@@ -620,11 +667,16 @@
     function calculateResult() {
       const a = parseFloat(previousValue);
       const b = parseFloat(displayValue);
-      if (currentOperator === '+') return a + b;
-      if (currentOperator === '-') return a - b;
-      if (currentOperator === '*') return a * b;
-      if (currentOperator === '/') return b !== 0 ? a / b : 'Error';
-      return b;
+      let res = b;
+      if (currentOperator === '+') res = a + b;
+      if (currentOperator === '-') res = a - b;
+      if (currentOperator === '*') res = a * b;
+      if (currentOperator === '/') res = b !== 0 ? a / b : 'Error';
+      
+      if (typeof res === 'number' && !isNaN(res)) {
+        return parseFloat(res.toPrecision(12));
+      }
+      return res;
     }
 
     function clearActiveOperators() {
@@ -717,6 +769,23 @@
         e.preventDefault();
         endPress();
       });
+    }
+
+    // Native iOS Display Swipe-to-Delete Gesture Support
+    function setupDisplaySwipeGestures() {
+      let startX = 0;
+
+      displayContainer.addEventListener('touchstart', (e) => {
+        startX = e.touches[0].clientX;
+      }, { passive: true });
+
+      displayContainer.addEventListener('touchend', (e) => {
+        const endX = e.changedTouches[0].clientX;
+        const diffX = Math.abs(endX - startX);
+        if (diffX > 30) {
+          handleBackspace();
+        }
+      }, { passive: true });
     }
 
     init();
