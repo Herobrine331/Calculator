@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Calculator</title>
+
+  <!-- iOS Add to Home Screen Web App Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Calculator">
+
+  <!-- PNG Icons for iOS Home Screen & Favicon -->
+  <link rel="apple-touch-icon" id="apple-icon" type="image/png" href="">
+  <link rel="icon" id="favicon" type="image/png" href="https://w7.pngwing.com/pngs/934/257/png-transparent-calculator-app-icon-ios-iphone-2d-simple-symbol.png">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: #121212;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      color: #fff;
+    }
+
+    /* Outer Wrapper / Frame */
+    .phone-frame {
+      width: 360px;
+      height: 740px;
+      background-color: #000;
+      border-radius: 48px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7), 0 0 0 12px #282828;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      padding: 20px;
+    }
+
+    /* Header Bar with Real App Logo */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 10px 0 10px;
+      z-index: 10;
+    }
+
+    .app-logo-container {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .app-logo {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+      object-fit: cover;
+    }
+
+    .app-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #888;
+      letter-spacing: -0.2px;
+    }
+
+    .status-bar-time {
+      font-size: 14px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    /* Calculator Display */
+    .display-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: flex-end;
+      padding: 10px;
+      position: relative;
+      perspective: 1000px;
+    }
+
+    .display-text {
+      font-size: 72px;
+      font-weight: 300;
+      color: #fff;
+      white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      transition: opacity 0.2s;
+    }
+
+    /* Playing Card CSS Reveal */
+    .card-reveal-container {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.5) rotateY(180deg);
+      transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .card-reveal-container.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1) rotateY(0deg);
+    }
+
+    .playing-card {
+      width: 160px;
+      height: 230px;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(255, 255, 255, 0.2), 0 0 15px rgba(0,0,0,0.5);
+      position: relative;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: #000;
+      font-family: 'Times New Roman', Times, serif;
+    }
+
+    .playing-card.red {
+      color: #d00000;
+    }
+
+    .card-corner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1;
+    }
+
+    .card-corner.top-left {
+      align-self: flex-start;
+    }
+
+    .card-corner.bottom-right {
+      align-self: flex-end;
+      transform: rotate(180deg);
+    }
+
+    .card-value {
+      font-size: 22px;
+      font-weight: bold;
+    }
+
+    .card-suit-small {
+      font-size: 18px;
+    }
+
+    .card-center-suit {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 64px;
+    }
+
+    /* Keypad Grid */
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      padding-bottom: 10px;
+    }
+
+    .btn {
+      height: 70px;
+      width: 70px;
+      border-radius: 50%;
+      border: none;
+      outline: none;
+      font-size: 30px;
+      font-weight: 400;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transition: filter 0.15s, transform 0.1s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn:active {
+      filter: brightness(140%);
+      transform: scale(0.96);
+    }
+
+    /* Button Variants */
+    .btn-dark {
+      background-color: #333333;
+      color: #ffffff;
+    }
+
+    .btn-light {
+      background-color: #a5a5a5;
+      color: #000000;
+    }
+
+    .btn-orange {
+      background-color: #ff9f0a;
+      color: #ffffff;
+    }
+
+    .btn-orange.active {
+      background-color: #ffffff;
+      color: #ff9f0a;
+    }
+
+    .btn-zero {
+      grid-column: span 2;
+      width: 100%;
+      border-radius: 35px;
+      justify-content: flex-start;
+      padding-left: 28px;
+    }
+
+    /* Secret Modal Window */
+    .modal-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(10px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      z-index: 100;
+    }
+
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      background: #1c1c1e;
+      border: 1px solid #333;
+      border-radius: 20px;
+      padding: 24px;
+      width: 85%;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.8);
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #fff;
+    }
+
+    .modal-subtitle {
+      font-size: 12px;
+      color: #8e8e93;
+      margin-bottom: 20px;
+    }
+
+    .selector-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    select {
+      flex: 1;
+      background: #2c2c2e;
+      color: #fff;
+      border: 1px solid #444;
+      padding: 10px;
+      border-radius: 10px;
+      font-size: 16px;
+      outline: none;
+    }
+
+    .modal-btn {
+      width: 100%;
+      background: #0a84ff;
+      color: white;
+      border: none;
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .modal-btn:active {
+      opacity: 0.8;
+    }
+
+    .btn-holding {
+      animation: pulse 0.6s infinite alternate;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      100% { transform: scale(0.9); background-color: #555; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="phone-frame">
+    <!-- Header with Dynamic iOS Calculator PNG Icon -->
+    <div class="app-header">
+      <div class="app-logo-container">
+        <img class="app-logo" id="app-logo-img" alt="Calculator Icon" />
+        <span class="app-title">Calculator</span>
+      </div>
+      <div class="status-bar-time" id="clock">9:41</div>
+    </div>
+
+    <!-- Display Area -->
+    <div class="display-container">
+      <div class="display-text" id="display">0</div>
+      
+      <!-- Hidden Playing Card Reveal Visual -->
+      <div class="card-reveal-container" id="cardContainer">
+        <div class="playing-card" id="playingCard">
+          <div class="card-corner top-left">
+            <span class="card-value" id="cardValTL">7</span>
+            <span class="card-suit-small" id="cardSuitTL">♠</span>
+          </div>
+          <div class="card-center-suit" id="cardSuitCenter">♠</div>
+          <div class="card-corner bottom-right">
+            <span class="card-value" id="cardValBR">7</span>
+            <span class="card-suit-small" id="cardSuitBR">♠</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Keypad Grid -->
+    <div class="keypad">
+      <button class="btn btn-light" id="btn-ac" onclick="handleAC()">AC</button>
+      <button class="btn btn-light" onclick="handleToggleSign()">±</button>
+      <button class="btn btn-light" onclick="handlePercent()">%</button>
+      <button class="btn btn-orange operator" onclick="handleOp('/')">÷</button>
+
+      <button class="btn btn-dark" onclick="inputDigit('7')">7</button>
+      <button class="btn btn-dark" onclick="inputDigit('8')">8</button>
+      <button class="btn btn-dark" onclick="inputDigit('9')">9</button>
+      <button class="btn btn-orange operator" onclick="handleOp('*')">×</button>
+
+      <button class="btn btn-dark" onclick="inputDigit('4')">4</button>
+      <button class="btn btn-dark" onclick="inputDigit('5')">5</button>
+      <button class="btn btn-dark" onclick="inputDigit('6')">6</button>
+      <button class="btn btn-orange operator" onclick="handleOp('-')">-</button>
+
+      <button class="btn btn-dark" onclick="inputDigit('1')">1</button>
+      <button class="btn btn-dark" onclick="inputDigit('2')">2</button>
+      <button class="btn btn-dark" onclick="inputDigit('3')">3</button>
+      <button class="btn btn-orange operator" onclick="handleOp('+')">+</button>
+
+      <button class="btn btn-dark btn-zero" onclick="inputDigit('0')">0</button>
+      <button class="btn btn-dark" id="btn-decimal">.</button>
+      <button class="btn btn-orange" onclick="handleEquals()">=</button>
+    </div>
+
+    <!-- Secret Setup Modal -->
+    <div class="modal-overlay" id="modal">
+      <div class="modal-card">
+        <div class="modal-title">Secret Card Setup</div>
+        <div class="modal-subtitle">Choose the card to reveal on magic calculations.</div>
+        
+        <div class="selector-group">
+          <select id="rankSelect">
+            <option value="A">Ace</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="7" selected>7</option>
+            <option value="8">8</option>
+            <option value="9">9</option>
+            <option value="10">10</option>
+            <option value="J">Jack</option>
+            <option value="Q">Queen</option>
+            <option value="K">King</option>
+          </select>
+
+          <select id="suitSelect">
+            <option value="♠">♠ Spades</option>
+            <option value="♥">♥ Hearts</option>
+            <option value="♦">♦ Diamonds</option>
+            <option value="♣">♣ Clubs</option>
+          </select>
+        </div>
+
+        <button class="modal-btn" onclick="saveSecretCard()">Save & Lock</button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // State Management
+    let displayValue = '0';
+    let previousValue = null;
+    let currentOperator = null;
+    let waitingForSecondOperand = false;
+    let isCardRevealed = false;
+
+    // Local Storage Key
+    const STORAGE_KEY = 'ios_calc_secret_card';
+    let secretCard = { rank: '7', suit: '♠' };
+
+    // Elements
+    const displayEl = document.getElementById('display');
+    const cardContainer = document.getElementById('cardContainer');
+    const playingCard = document.getElementById('playingCard');
+    const decimalBtn = document.getElementById('btn-decimal');
+    const modal = document.getElementById('modal');
+
+    // Generate High-Res iOS Calculator PNG Icon
+    function generateIOSCalculatorPNG() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+
+      // Background
+      ctx.fillStyle = '#1c1c1e';
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Button Layout Data
+      const pad = 40;
+      const gap = 20;
+      const btnSize = 93;
+      const startX = 40;
+      const startY = 40;
+
+      const layout = [
+        [ { bg: '#A5A5A5', text: 'AC', color: '#000' }, { bg: '#A5A5A5', text: '±', color: '#000' }, { bg: '#A5A5A5', text: '%', color: '#000' }, { bg: '#FF9F0A', text: '÷', color: '#FFF' } ],
+        [ { bg: '#333333', text: '7', color: '#FFF' }, { bg: '#333333', text: '8', color: '#FFF' }, { bg: '#333333', text: '9', color: '#FFF' }, { bg: '#FF9F0A', text: '×', color: '#FFF' } ],
+        [ { bg: '#333333', text: '4', color: '#FFF' }, { bg: '#333333', text: '5', color: '#FFF' }, { bg: '#333333', text: '6', color: '#FFF' }, { bg: '#FF9F0A', text: '-', color: '#FFF' } ],
+        [ { bg: '#333333', text: '1', color: '#FFF' }, { bg: '#333333', text: '2', color: '#FFF' }, { bg: '#333333', text: '3', color: '#FFF' }, { bg: '#FF9F0A', text: '+', color: '#FFF' } ]
+      ];
+
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          const item = layout[r][c];
+          const x = startX + c * (btnSize + gap) + btnSize / 2;
+          const y = startY + r * (btnSize + gap) + btnSize / 2;
+
+          ctx.beginPath();
+          ctx.arc(x, y, btnSize / 2, 0, Math.PI * 2);
+          ctx.fillStyle = item.bg;
+          ctx.fill();
+
+          ctx.fillStyle = item.color;
+          ctx.font = 'bold 38px -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(item.text, x, y + 2);
+        }
+      }
+
+      // Convert Canvas to PNG Data URL
+      const pngDataUrl = canvas.toDataURL('image/png');
+
+      // Bind to Home Screen Icon tags and header image
+      document.getElementById('apple-icon').setAttribute('href', pngDataUrl);
+      document.getElementById('favicon').setAttribute('href', pngDataUrl);
+      document.getElementById('app-logo-img').setAttribute('src', pngDataUrl);
+    }
+
+    // App Initialization
+    function init() {
+      generateIOSCalculatorPNG();
+      updateClock();
+      setInterval(updateClock, 1000);
+      loadSavedCard();
+      setupDecimalLongPress();
+    }
+
+    function updateClock() {
+      const now = new Date();
+      let hours = now.getHours();
+      let minutes = now.getMinutes();
+      minutes = minutes < 10 ? '0' + minutes : minutes;
+      document.getElementById('clock').textContent = `${hours}:${minutes}`;
+    }
+
+    // --- Calculator Logic ---
+    function updateDisplay() {
+      if (displayValue.length > 7) {
+        displayEl.style.fontSize = '48px';
+      } else {
+        displayEl.style.fontSize = '72px';
+      }
+      displayEl.textContent = displayValue;
+    }
+
+    function inputDigit(digit) {
+      if (isCardRevealed) resetCardReveal();
+
+      if (waitingForSecondOperand) {
+        displayValue = digit;
+        waitingForSecondOperand = false;
+      } else {
+        displayValue = displayValue === '0' ? digit : displayValue + digit;
+      }
+      updateDisplay();
+    }
+
+    function inputDecimal() {
+      if (isCardRevealed) resetCardReveal();
+
+      if (waitingForSecondOperand) {
+        displayValue = '0.';
+        waitingForSecondOperand = false;
+      } else if (!displayValue.includes('.')) {
+        displayValue += '.';
+      }
+      updateDisplay();
+    }
+
+    function handleAC() {
+      displayValue = '0';
+      previousValue = null;
+      currentOperator = null;
+      waitingForSecondOperand = false;
+      resetCardReveal();
+      clearActiveOperators();
+      updateDisplay();
+    }
+
+    function handleToggleSign() {
+      if (isCardRevealed) resetCardReveal();
+      displayValue = (parseFloat(displayValue) * -1).toString();
+      updateDisplay();
+    }
+
+    function handlePercent() {
+      if (isCardRevealed) resetCardReveal();
+      displayValue = (parseFloat(displayValue) / 100).toString();
+      updateDisplay();
+    }
+
+    function handleOp(op) {
+      if (isCardRevealed) resetCardReveal();
+
+      if (currentOperator && waitingForSecondOperand) {
+        currentOperator = op;
+        return;
+      }
+
+      if (previousValue == null) {
+        previousValue = displayValue;
+      } else if (currentOperator) {
+        const result = calculateResult();
+        displayValue = String(result);
+        previousValue = displayValue;
+        updateDisplay();
+      }
+
+      waitingForSecondOperand = true;
+      currentOperator = op;
+    }
+
+    function handleEquals() {
+      if (!currentOperator || previousValue == null) return;
+
+      const operandA = previousValue;
+      const operandB = displayValue;
+
+      // Card Reveal Trigger (Operating with any number ending in 7)
+      const isAEndsWith7 = operandA.trim().endsWith('7');
+      const isBEndsWith7 = operandB.trim().endsWith('7');
+
+      if (isAEndsWith7 || isBEndsWith7) {
+        triggerCardReveal();
+        previousValue = null;
+        currentOperator = null;
+        waitingForSecondOperand = false;
+        return;
+      }
+
+      const result = calculateResult();
+      displayValue = String(result);
+      previousValue = null;
+      currentOperator = null;
+      waitingForSecondOperand = false;
+      clearActiveOperators();
+      updateDisplay();
+    }
+
+    function calculateResult() {
+      const a = parseFloat(previousValue);
+      const b = parseFloat(displayValue);
+      if (currentOperator === '+') return a + b;
+      if (currentOperator === '-') return a - b;
+      if (currentOperator === '*') return a * b;
+      if (currentOperator === '/') return b !== 0 ? a / b : 'Error';
+      return b;
+    }
+
+    function clearActiveOperators() {
+      document.querySelectorAll('.operator').forEach(b => b.classList.remove('active'));
+    }
+
+    // --- Card Reveal Logic ---
+    function triggerCardReveal() {
+      isCardRevealed = true;
+      displayEl.style.opacity = '0';
+      
+      document.getElementById('cardValTL').textContent = secretCard.rank;
+      document.getElementById('cardValBR').textContent = secretCard.rank;
+      document.getElementById('cardSuitTL').textContent = secretCard.suit;
+      document.getElementById('cardSuitBR').textContent = secretCard.suit;
+      document.getElementById('cardSuitCenter').textContent = secretCard.suit;
+
+      if (secretCard.suit === '♥' || secretCard.suit === '♦') {
+        playingCard.classList.add('red');
+      } else {
+        playingCard.classList.remove('red');
+      }
+
+      cardContainer.classList.add('active');
+    }
+
+    function resetCardReveal() {
+      if (!isCardRevealed) return;
+      isCardRevealed = false;
+      cardContainer.classList.remove('active');
+      displayEl.style.opacity = '1';
+    }
+
+    // --- Storage & Long-Press setup ---
+    function loadSavedCard() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          secretCard = JSON.parse(saved);
+        } catch (e) {
+          console.error(e);
+        }
+      }
+      document.getElementById('rankSelect').value = secretCard.rank;
+      document.getElementById('suitSelect').value = secretCard.suit;
+    }
+
+    function saveSecretCard() {
+      secretCard.rank = document.getElementById('rankSelect').value;
+      secretCard.suit = document.getElementById('suitSelect').value;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(secretCard));
+      modal.classList.remove('open');
+    }
+
+    function setupDecimalLongPress() {
+      let pressTimer = null;
+      let isLongPress = false;
+
+      const startPress = () => {
+        isLongPress = false;
+        decimalBtn.classList.add('btn-holding');
+        pressTimer = setTimeout(() => {
+          isLongPress = true;
+          decimalBtn.classList.remove('btn-holding');
+          modal.classList.add('open');
+        }, 700);
+      };
+
+      const cancelPress = () => {
+        clearTimeout(pressTimer);
+        decimalBtn.classList.remove('btn-holding');
+      };
+
+      const endPress = () => {
+        cancelPress();
+        if (!isLongPress) {
+          inputDecimal();
+        }
+      };
+
+      decimalBtn.addEventListener('mousedown', startPress);
+      decimalBtn.addEventListener('mouseup', endPress);
+      decimalBtn.addEventListener('mouseleave', cancelPress);
+
+      decimalBtn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        startPress();
+      });
+      decimalBtn.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        endPress();
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>
