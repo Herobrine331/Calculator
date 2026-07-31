@@ -2,17 +2,20 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Calculator</title>
 
-  <!-- iOS Add to Home Screen Web App Tags -->
+  <!-- iOS & PWA Web App Meta Tags -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Calculator">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#000000">
 
-  <!-- PNG Icons for iOS Home Screen & Favicon -->
-  <link rel="apple-touch-icon" id="apple-icon" type="image/png" href="">
-  <link rel="icon" id="favicon" type="image/png" href="https://w7.pngwing.com/pngs/934/257/png-transparent-calculator-app-icon-ios-iphone-2d-simple-symbol.png">
+  <!-- Official High-Resolution iOS Calculator PNG Icon URLs -->
+  <link rel="apple-touch-icon" id="apple-icon" type="image/png" href="https://img.icons8.com/color/512/ios-calculator.png">
+  <link rel="icon" id="favicon" type="image/png" href="https://img.icons8.com/color/512/ios-calculator.png">
+  <link rel="manifest" id="manifest-link" href="">
 
   <style>
     * {
@@ -21,25 +24,28 @@
       padding: 0;
       user-select: none;
       -webkit-user-select: none;
+      -webkit-touch-callout: none;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
     }
 
-    body {
-      background-color: #121212;
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #000;
+      overflow: hidden;
       display: flex;
       justify-content: center;
       align-items: center;
-      min-height: 100vh;
       color: #fff;
     }
 
-    /* Outer Wrapper / Frame */
+    /* Container: Desktop Frame vs Fullscreen Standalone PWA */
     .phone-frame {
-      width: 360px;
-      height: 740px;
+      width: 375px;
+      height: 780px;
       background-color: #000;
       border-radius: 48px;
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7), 0 0 0 12px #282828;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8), 0 0 0 12px #282828;
       display: flex;
       flex-direction: column;
       position: relative;
@@ -47,7 +53,7 @@
       padding: 20px;
     }
 
-    /* Header Bar with Real App Logo */
+    /* Header Bar */
     .app-header {
       display: flex;
       align-items: center;
@@ -63,10 +69,9 @@
     }
 
     .app-logo {
-      width: 30px;
-      height: 30px;
+      width: 28px;
+      height: 28px;
       border-radius: 7px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
       object-fit: cover;
     }
 
@@ -74,7 +79,6 @@
       font-size: 14px;
       font-weight: 600;
       color: #888;
-      letter-spacing: -0.2px;
     }
 
     .status-bar-time {
@@ -83,7 +87,23 @@
       color: #fff;
     }
 
-    /* Calculator Display */
+    /* Standalone Mobile Fullscreen Layout */
+    @media (display-mode: standalone), (max-width: 600px) {
+      .phone-frame {
+        width: 100vw;
+        height: 100vh;
+        height: 100dvh;
+        border-radius: 0;
+        box-shadow: none;
+        padding: max(10px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)) 16px;
+      }
+
+      .app-header {
+        display: none;
+      }
+    }
+
+    /* Calculator Display Area */
     .display-container {
       flex: 1;
       display: flex;
@@ -96,7 +116,7 @@
     }
 
     .display-text {
-      font-size: 72px;
+      font-size: 84px;
       font-weight: 300;
       color: #fff;
       white-space: nowrap;
@@ -105,7 +125,7 @@
       transition: opacity 0.2s;
     }
 
-    /* Playing Card CSS Reveal */
+    /* Playing Card Reveal Visual */
     .card-reveal-container {
       position: absolute;
       width: 100%;
@@ -126,13 +146,13 @@
     }
 
     .playing-card {
-      width: 160px;
-      height: 230px;
+      width: 170px;
+      height: 245px;
       background: #ffffff;
-      border-radius: 12px;
-      box-shadow: 0 10px 25px rgba(255, 255, 255, 0.2), 0 0 15px rgba(0,0,0,0.5);
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(255, 255, 255, 0.25), 0 0 20px rgba(0,0,0,0.8);
       position: relative;
-      padding: 10px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -161,12 +181,12 @@
     }
 
     .card-value {
-      font-size: 22px;
+      font-size: 24px;
       font-weight: bold;
     }
 
     .card-suit-small {
-      font-size: 18px;
+      font-size: 20px;
     }
 
     .card-center-suit {
@@ -174,7 +194,7 @@
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      font-size: 64px;
+      font-size: 72px;
     }
 
     /* Keypad Grid */
@@ -182,16 +202,15 @@
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 12px;
-      padding-bottom: 10px;
+      padding-bottom: 8px;
     }
 
     .btn {
-      height: 70px;
-      width: 70px;
+      aspect-ratio: 1;
       border-radius: 50%;
       border: none;
       outline: none;
-      font-size: 30px;
+      font-size: 32px;
       font-weight: 400;
       cursor: pointer;
       display: flex;
@@ -229,10 +248,11 @@
 
     .btn-zero {
       grid-column: span 2;
-      width: 100%;
-      border-radius: 35px;
+      aspect-ratio: auto;
+      height: 100%;
+      border-radius: 45px;
       justify-content: flex-start;
-      padding-left: 28px;
+      padding-left: 30px;
     }
 
     /* Secret Modal Window */
@@ -243,7 +263,7 @@
       width: 100%;
       height: 100%;
       background: rgba(0, 0, 0, 0.85);
-      backdrop-filter: blur(10px);
+      backdrop-filter: blur(12px);
       display: flex;
       justify-content: center;
       align-items: center;
@@ -264,6 +284,7 @@
       border-radius: 20px;
       padding: 24px;
       width: 85%;
+      max-width: 320px;
       text-align: center;
       box-shadow: 0 20px 40px rgba(0,0,0,0.8);
     }
@@ -327,20 +348,20 @@
 <body>
 
   <div class="phone-frame">
-    <!-- Header with Dynamic iOS Calculator PNG Icon -->
+    <!-- Header with Official iOS Calculator PNG Icon -->
     <div class="app-header">
       <div class="app-logo-container">
-        <img class="app-logo" id="app-logo-img" alt="Calculator Icon" />
+        <img class="app-logo" id="app-logo-img" src="https://img.icons8.com/color/512/ios-calculator.png" alt="Calculator Icon" />
         <span class="app-title">Calculator</span>
       </div>
       <div class="status-bar-time" id="clock">9:41</div>
     </div>
 
-    <!-- Display Area -->
+    <!-- Main Display -->
     <div class="display-container">
       <div class="display-text" id="display">0</div>
       
-      <!-- Hidden Playing Card Reveal Visual -->
+      <!-- Card Reveal Visual -->
       <div class="card-reveal-container" id="cardContainer">
         <div class="playing-card" id="playingCard">
           <div class="card-corner top-left">
@@ -383,7 +404,7 @@
       <button class="btn btn-orange" onclick="handleEquals()">=</button>
     </div>
 
-    <!-- Secret Setup Modal -->
+    <!-- Secret Card Selection Overlay -->
     <div class="modal-overlay" id="modal">
       <div class="modal-card">
         <div class="modal-title">Secret Card Setup</div>
@@ -428,7 +449,7 @@
     let waitingForSecondOperand = false;
     let isCardRevealed = false;
 
-    // Local Storage Key
+    // Storage Key
     const STORAGE_KEY = 'ios_calc_secret_card';
     let secretCard = { rank: '7', suit: '♠' };
 
@@ -439,62 +460,32 @@
     const decimalBtn = document.getElementById('btn-decimal');
     const modal = document.getElementById('modal');
 
-    // Generate High-Res iOS Calculator PNG Icon
-    function generateIOSCalculatorPNG() {
-      const canvas = document.createElement('canvas');
-      canvas.width = 512;
-      canvas.height = 512;
-      const ctx = canvas.getContext('2d');
-
-      // Background
-      ctx.fillStyle = '#1c1c1e';
-      ctx.fillRect(0, 0, 512, 512);
-
-      // Button Layout Data
-      const pad = 40;
-      const gap = 20;
-      const btnSize = 93;
-      const startX = 40;
-      const startY = 40;
-
-      const layout = [
-        [ { bg: '#A5A5A5', text: 'AC', color: '#000' }, { bg: '#A5A5A5', text: '±', color: '#000' }, { bg: '#A5A5A5', text: '%', color: '#000' }, { bg: '#FF9F0A', text: '÷', color: '#FFF' } ],
-        [ { bg: '#333333', text: '7', color: '#FFF' }, { bg: '#333333', text: '8', color: '#FFF' }, { bg: '#333333', text: '9', color: '#FFF' }, { bg: '#FF9F0A', text: '×', color: '#FFF' } ],
-        [ { bg: '#333333', text: '4', color: '#FFF' }, { bg: '#333333', text: '5', color: '#FFF' }, { bg: '#333333', text: '6', color: '#FFF' }, { bg: '#FF9F0A', text: '-', color: '#FFF' } ],
-        [ { bg: '#333333', text: '1', color: '#FFF' }, { bg: '#333333', text: '2', color: '#FFF' }, { bg: '#333333', text: '3', color: '#FFF' }, { bg: '#FF9F0A', text: '+', color: '#FFF' } ]
-      ];
-
-      for (let r = 0; r < 4; r++) {
-        for (let c = 0; c < 4; c++) {
-          const item = layout[r][c];
-          const x = startX + c * (btnSize + gap) + btnSize / 2;
-          const y = startY + r * (btnSize + gap) + btnSize / 2;
-
-          ctx.beginPath();
-          ctx.arc(x, y, btnSize / 2, 0, Math.PI * 2);
-          ctx.fillStyle = item.bg;
-          ctx.fill();
-
-          ctx.fillStyle = item.color;
-          ctx.font = 'bold 38px -apple-system, BlinkMacSystemFont, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(item.text, x, y + 2);
-        }
-      }
-
-      // Convert Canvas to PNG Data URL
-      const pngDataUrl = canvas.toDataURL('image/png');
-
-      // Bind to Home Screen Icon tags and header image
-      document.getElementById('apple-icon').setAttribute('href', pngDataUrl);
-      document.getElementById('favicon').setAttribute('href', pngDataUrl);
-      document.getElementById('app-logo-img').setAttribute('src', pngDataUrl);
+    // Dynamic Manifest Setup
+    function setupManifest() {
+      const iconUrl = document.getElementById('apple-icon').getAttribute('href');
+      const manifestObj = {
+        name: "Calculator",
+        short_name: "Calculator",
+        start_url: "./",
+        display: "standalone",
+        background_color: "#000000",
+        theme_color: "#000000",
+        icons: [
+          {
+            src: iconUrl,
+            sizes: "512x512",
+            type: "image/png",
+            purpose: "any maskable"
+          }
+        ]
+      };
+      const blob = new Blob([JSON.stringify(manifestObj)], {type: 'application/json'});
+      document.getElementById('manifest-link').setAttribute('href', URL.createObjectURL(blob));
     }
 
     // App Initialization
     function init() {
-      generateIOSCalculatorPNG();
+      setupManifest();
       updateClock();
       setInterval(updateClock, 1000);
       loadSavedCard();
@@ -509,12 +500,12 @@
       document.getElementById('clock').textContent = `${hours}:${minutes}`;
     }
 
-    // --- Calculator Logic ---
+    // Calculator Core Logic
     function updateDisplay() {
       if (displayValue.length > 7) {
-        displayEl.style.fontSize = '48px';
+        displayEl.style.fontSize = '54px';
       } else {
-        displayEl.style.fontSize = '72px';
+        displayEl.style.fontSize = '84px';
       }
       displayEl.textContent = displayValue;
     }
@@ -627,7 +618,7 @@
       document.querySelectorAll('.operator').forEach(b => b.classList.remove('active'));
     }
 
-    // --- Card Reveal Logic ---
+    // Card Reveal Trigger
     function triggerCardReveal() {
       isCardRevealed = true;
       displayEl.style.opacity = '0';
@@ -654,7 +645,7 @@
       displayEl.style.opacity = '1';
     }
 
-    // --- Storage & Long-Press setup ---
+    // Storage & Secret Selection Logic
     function loadSavedCard() {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
