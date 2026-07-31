@@ -216,7 +216,7 @@
       display: flex;
       justify-content: center;
       align-items: center;
-      transition: filter 0.15s, transform 0.1s;
+      transition: filter 0.15s, transform 0.1s, background-color 0.15s ease, color 0.15s ease;
       -webkit-tap-highlight-color: transparent;
     }
 
@@ -241,9 +241,14 @@
       color: #ffffff;
     }
 
+    /* iOS Operator White Active Highlight State */
     .btn-orange.active {
       background-color: #ffffff;
       color: #ff9f0a;
+    }
+
+    .btn-orange.active:active {
+      filter: brightness(90%);
     }
 
     .btn-zero {
@@ -382,22 +387,22 @@
       <button class="btn btn-light" id="btn-ac" onclick="handleAC()">AC</button>
       <button class="btn btn-light" onclick="handleToggleSign()">±</button>
       <button class="btn btn-light" onclick="handlePercent()">%</button>
-      <button class="btn btn-orange operator" onclick="handleOp('/')">÷</button>
+      <button class="btn btn-orange operator" onclick="handleOp('/', event)">÷</button>
 
       <button class="btn btn-dark" onclick="inputDigit('7')">7</button>
       <button class="btn btn-dark" onclick="inputDigit('8')">8</button>
       <button class="btn btn-dark" onclick="inputDigit('9')">9</button>
-      <button class="btn btn-orange operator" onclick="handleOp('*')">×</button>
+      <button class="btn btn-orange operator" onclick="handleOp('*', event)">×</button>
 
       <button class="btn btn-dark" onclick="inputDigit('4')">4</button>
       <button class="btn btn-dark" onclick="inputDigit('5')">5</button>
       <button class="btn btn-dark" onclick="inputDigit('6')">6</button>
-      <button class="btn btn-orange operator" onclick="handleOp('-')">-</button>
+      <button class="btn btn-orange operator" onclick="handleOp('-', event)">-</button>
 
       <button class="btn btn-dark" onclick="inputDigit('1')">1</button>
       <button class="btn btn-dark" onclick="inputDigit('2')">2</button>
       <button class="btn btn-dark" onclick="inputDigit('3')">3</button>
-      <button class="btn btn-orange operator" onclick="handleOp('+')">+</button>
+      <button class="btn btn-orange operator" onclick="handleOp('+', event)">+</button>
 
       <button class="btn btn-dark btn-zero" onclick="inputDigit('0')">0</button>
       <button class="btn btn-dark" id="btn-decimal">.</button>
@@ -516,6 +521,7 @@
       if (waitingForSecondOperand) {
         displayValue = digit;
         waitingForSecondOperand = false;
+        clearActiveOperators(); // Reset active operator highlight on entering 2nd operand
       } else {
         displayValue = displayValue === '0' ? digit : displayValue + digit;
       }
@@ -528,6 +534,7 @@
       if (waitingForSecondOperand) {
         displayValue = '0.';
         waitingForSecondOperand = false;
+        clearActiveOperators();
       } else if (!displayValue.includes('.')) {
         displayValue += '.';
       }
@@ -556,8 +563,14 @@
       updateDisplay();
     }
 
-    function handleOp(op) {
+    function handleOp(op, event) {
       if (isCardRevealed) resetCardReveal();
+
+      // Clear existing active highlights and pulse the new clicked operator white
+      clearActiveOperators();
+      if (event && event.currentTarget) {
+        event.currentTarget.classList.add('active');
+      }
 
       if (currentOperator && waitingForSecondOperand) {
         currentOperator = op;
@@ -578,6 +591,7 @@
     }
 
     function handleEquals() {
+      clearActiveOperators();
       if (!currentOperator || previousValue == null) return;
 
       const operandA = previousValue;
@@ -600,7 +614,6 @@
       previousValue = null;
       currentOperator = null;
       waitingForSecondOperand = false;
-      clearActiveOperators();
       updateDisplay();
     }
 
